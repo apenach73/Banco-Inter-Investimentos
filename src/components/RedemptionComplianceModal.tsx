@@ -20,22 +20,88 @@ interface RedemptionComplianceModalProps {
   lockupEndDate: string;
 }
 
+const STORAGE_KEYS = {
+  SUBMITTED: 'inter_compliance_doc_submitted',
+  FILENAME: 'inter_compliance_doc_filename',
+  PROTOCOL: 'inter_compliance_doc_protocol',
+};
+
 export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps> = ({
   isOpen,
   onClose,
   percentElapsed,
   lockupEndDate,
 }) => {
-  const [docSubmitted, setDocSubmitted] = useState<boolean>(false);
-  const [selectedFileName, setSelectedFileName] = useState<string>('');
-  const [protocolId] = useState<string>(() => `INT-${Math.floor(100000 + Math.random() * 900000)}-PLD`);
+  const [docSubmitted, setDocSubmitted] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.SUBMITTED) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [selectedFileName, setSelectedFileName] = useState<string>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEYS.FILENAME) || '';
+    } catch {
+      return '';
+    }
+  });
+
+  const [protocolId, setProtocolId] = useState<string>(() => {
+    try {
+      const savedProtocol = localStorage.getItem(STORAGE_KEYS.PROTOCOL);
+      if (savedProtocol) return savedProtocol;
+      const newProtocol = `INT-${Math.floor(100000 + Math.random() * 900000)}-PLD`;
+      localStorage.setItem(STORAGE_KEYS.PROTOCOL, newProtocol);
+      return newProtocol;
+    } catch {
+      return `INT-${Math.floor(100000 + Math.random() * 900000)}-PLD`;
+    }
+  });
+
+  // Keep multiple modal instances in sync whenever opened or updated
+  React.useEffect(() => {
+    const syncFromStorage = () => {
+      try {
+        const isSubmitted = localStorage.getItem(STORAGE_KEYS.SUBMITTED) === 'true';
+        const fileName = localStorage.getItem(STORAGE_KEYS.FILENAME) || '';
+        const savedProtocol = localStorage.getItem(STORAGE_KEYS.PROTOCOL);
+        setDocSubmitted(isSubmitted);
+        setSelectedFileName(fileName);
+        if (savedProtocol) setProtocolId(savedProtocol);
+      } catch {
+        // Ignore storage errors
+      }
+    };
+
+    if (isOpen) {
+      syncFromStorage();
+    }
+
+    window.addEventListener('inter-compliance-upload-updated', syncFromStorage);
+    window.addEventListener('storage', syncFromStorage);
+    return () => {
+      window.removeEventListener('inter-compliance-upload-updated', syncFromStorage);
+      window.removeEventListener('storage', syncFromStorage);
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   const handleSimulateUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
-      setSelectedFileName(e.target.files[0].name);
+      const fileName = e.target.files[0].name;
+      setSelectedFileName(fileName);
       setDocSubmitted(true);
+      try {
+        localStorage.setItem(STORAGE_KEYS.SUBMITTED, 'true');
+        localStorage.setItem(STORAGE_KEYS.FILENAME, fileName);
+        localStorage.setItem(STORAGE_KEYS.PROTOCOL, protocolId);
+        window.dispatchEvent(new Event('inter-compliance-upload-updated'));
+      } catch {
+        // Ignore storage errors
+      }
     }
   };
 
@@ -152,27 +218,41 @@ export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps>
                     Enviar Comprovante de Origem de Recursos
                   </span>
                   <span className="text-[11px] text-slate-500">
-                    Extrato bancário, declaração de IRPF ou contrato de origem (PDF, JPG, PNG)
+                    Extrato bancário, declaração de IRPF ou qualquer arquivo comprobatório
                   </span>
                   <input
                     type="file"
                     onChange={handleSimulateUpload}
                     className="hidden"
-                    accept=".pdf,.png,.jpg,.jpeg"
                   />
                 </label>
               ) : (
-                <div className="flex items-center justify-between rounded-xl bg-emerald-50 p-3 border border-emerald-200 text-xs text-emerald-800">
-                  <div className="flex items-center gap-2">
-                    <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
-                    <div>
-                      <strong className="block">Documento enviado com sucesso!</strong>
-                      <span className="text-[11px] text-emerald-700">{selectedFileName || 'comprovante_recursos.pdf'}</span>
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 p-3.5 border border-emerald-200 text-xs text-emerald-900">
+                    <div className="flex items-center gap-2.5">
+                      <CheckCircle2 className="h-5 w-5 text-emerald-600 shrink-0" />
+                      <div>
+                        <strong className="block text-sm text-emerald-950">Arquivo enviado com sucesso!</strong>
+                        <span className="text-[11px] text-emerald-700 font-medium break-all">
+                          {selectedFileName || 'comprovante_recursos.pdf'}
+                        </span>
+                      </div>
                     </div>
+                    <span className="inline-flex items-center gap-1.5 font-bold text-[11px] bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200">
+                      <Calendar className="h-3.5 w-3.5 text-emerald-700" />
+                      Prazo de resposta até 28/11/2026
+                    </span>
                   </div>
-                  <span className="font-bold text-[11px] bg-emerald-100 text-emerald-900 px-2 py-1 rounded">
-                    Em análise (7-15 dias úteis)
-                  </span>
+
+                  <div className="rounded-xl bg-white p-3.5 border border-slate-200 text-xs leading-relaxed text-slate-700 font-medium space-y-2">
+                    <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#FF7A00] uppercase tracking-wide">
+                      <Clock className="h-3.5 w-3.5" />
+                      <span>Política de Prazo e Proteção de Rendimentos</span>
+                    </div>
+                    <p>
+                      Devido as nossas políticas internas este prazo pode ser estendido para mais 15 dias úteis, devido à comunicação interbancária e governamental (Banco Central do Brasil e Receita Federal), caso este prazo seja estendido, não se preocupe, seus fundos estarão protegidos e para compensar o transtorno aplicaremos 100% do CDI, juros e correção monetária pelo período bloqueado. Obrigado.
+                    </p>
+                  </div>
                 </div>
               )}
             </div>
