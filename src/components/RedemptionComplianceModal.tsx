@@ -9,9 +9,11 @@ import {
   Calendar, 
   Lock, 
   HelpCircle,
-  FileCheck
+  FileCheck,
+  ArrowRight
 } from 'lucide-react';
 import { calculateInvestmentMetrics } from '../utils/dateCalculations';
+import { AnalysisStatusScreen } from './AnalysisStatusScreen';
 
 interface RedemptionComplianceModalProps {
   isOpen: boolean;
@@ -32,6 +34,7 @@ export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps>
   percentElapsed,
   lockupEndDate,
 }) => {
+  const [isStatusScreenOpen, setIsStatusScreenOpen] = useState<boolean>(false);
   const [docSubmitted, setDocSubmitted] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_KEYS.SUBMITTED) === 'true';
@@ -77,6 +80,8 @@ export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps>
 
     if (isOpen) {
       syncFromStorage();
+    } else {
+      setIsStatusScreenOpen(false);
     }
 
     window.addEventListener('inter-compliance-upload-updated', syncFromStorage);
@@ -244,6 +249,21 @@ export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps>
                     </span>
                   </div>
 
+                  <button
+                    type="button"
+                    onClick={() => setIsStatusScreenOpen(true)}
+                    className="w-full flex items-center justify-between rounded-xl bg-[#FF7A00] hover:bg-[#E06900] active:scale-[0.99] px-4 py-3 text-xs sm:text-sm font-black text-white shadow-sm shadow-[#FF7A00]/25 transition-all cursor-pointer group"
+                  >
+                    <span className="flex items-center gap-2">
+                      <FileCheck className="h-4 w-4 text-white" />
+                      <span>Status</span>
+                    </span>
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-white/95">
+                      <span>Acompanhar análise</span>
+                      <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                    </span>
+                  </button>
+
                   <div className="rounded-xl bg-white p-3.5 border border-slate-200 text-xs leading-relaxed text-slate-700 font-medium space-y-2">
                     <div className="flex items-center gap-1.5 text-[11px] font-bold text-[#FF7A00] uppercase tracking-wide">
                       <Clock className="h-3.5 w-3.5" />
@@ -274,6 +294,11 @@ export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps>
           </button>
         </div>
       </div>
+
+      <AnalysisStatusScreen
+        isOpen={isStatusScreenOpen}
+        onBack={() => setIsStatusScreenOpen(false)}
+      />
     </div>
   );
 };
