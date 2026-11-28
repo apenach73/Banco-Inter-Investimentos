@@ -244,8 +244,8 @@ export const RedemptionComplianceModal: React.FC<RedemptionComplianceModalProps>
                       </div>
                     </div>
                     <span className="inline-flex items-center gap-1.5 font-bold text-[11px] bg-emerald-100 text-emerald-900 px-2.5 py-1 rounded-lg border border-emerald-200">
-                      <Calendar className="h-3.5 w-3.5 text-emerald-700" />
-                      Prazo de resposta até 28/11/2026
+                      <Calendar className="h-3.5 w-3.5 text-emerald-700 shrink-0" />
+                      Prazo de resposta prorrogado até 21/12/2026
                     </span>
                   </div>
 
